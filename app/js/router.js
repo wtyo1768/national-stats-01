@@ -32,6 +32,14 @@ nav.innerHTML = NAV_LINKS.map(([href, label]) =>
   `<a href="${href}" data-route="${href.slice(1)}">${label}</a>`
 ).join('');
 
+// The skip link moves focus to <main> without setting the hash: letting
+// the browser follow href="#app" would make currentRoute() fall back to
+// '/' (there is no VIEWS['app']) and drag the reader back to Overview.
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  app.focus();
+});
+
 function currentRoute() {
   const hash = location.hash.replace(/^#/, '') || '/';
   return VIEWS[hash] ? hash : '/';
@@ -51,6 +59,7 @@ function render() {
   });
   nav.classList.remove('open');
   menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.setAttribute('aria-label', 'Open menu');
   window.scrollTo(0, 0);
   window.__shotReady = true;
 }

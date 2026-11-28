@@ -5,15 +5,9 @@
 // builder returns a complete <svg> with labelled axes, gridlines and
 // value labels, so the charts read on their own in a screenshot.
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
+import { esc } from './html.js';
 
-function esc(text) {
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Nice round step for an axis: 1, 2 or 5 times a power of ten.
 function niceStep(range, targetSteps) {
@@ -44,20 +38,26 @@ function gridlines(ticks, lo, hi, width, height, padL, padT, padB, fmt) {
 }
 
 // Vertical bar chart with a value label above every bar.
-export function barChart({ points, color = '#0e7a6b', width = 560, height = 250, fmt = (v) => `${v}%`, yLabel = '' }) {
-  const padL = 44, padR = 10, padT = 26, padB = 26;
+// `padL` is the left padding for the Y-axis labels; when omitted it is
+// sized from the longest tick label, because the labels are right-aligned
+// at x = padL - 6 and a fixed 44px clips "$1000.0bn" (nominal GDP) and
+// "$40,000" (GDP per capita). 7.5px/char covers the widest system sans
+// at 11px, plus a 10px gap.
+export function barChart({ points, color = '#0e7a6b', width = 560, height = 250, fmt = (v) => `${v}%`, yLabel = '', padL = null }) {
+  const padR = 10, padT = 26, padB = 26;
   const values = points.map((p) => p[1]);
   const max = Math.max(...values, 0);
   const min = Math.min(...values, 0);
   const { ticks, lo, hi } = axisTicks(min, max);
-  const plotW = width - padL - padR;
+  const pad = padL ?? Math.max(44, Math.ceil(Math.max(...ticks.map((t) => fmt(t).length)) * 7.5 + 10));
+  const plotW = width - pad - padR;
   const plotH = height - padT - padB;
   const slot = plotW / points.length;
   const barW = Math.min(44, slot * 0.62);
   const y = (v) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
   const zeroY = y(0);
   const bars = points.map(([year, v], i) => {
-    const x = padL + slot * i + (slot - barW) / 2;
+    const x = pad + slot * i + (slot - barW) / 2;
     const top = Math.min(y(v), zeroY);
     const h = Math.max(1, Math.abs(y(v) - zeroY));
     return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}"/>` +
@@ -65,8 +65,8 @@ export function barChart({ points, color = '#0e7a6b', width = 560, height = 250,
       `<text x="${(x + barW / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${year}</text>`;
   }).join('');
   return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${esc(yLabel)} bar chart" xmlns="${SVG_NS}">` +
-    gridlines(ticks, lo, hi, width, height, padL, padT, padB, fmt) +
-    `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${width - padR}" y2="${zeroY.toFixed(1)}" stroke="#9aa3a7" stroke-width="1"/>` +
+    gridlines(ticks, lo, hi, width, height, pad, padT, padB, fmt) +
+    `<line x1="${pad}" y1="${zeroY.toFixed(1)}" x2="${width - padR}" y2="${zeroY.toFixed(1)}" stroke="#9aa3a7" stroke-width="1"/>` +
     bars + `</svg>`;
 }
 
@@ -108,13 +108,16 @@ export function lineChart({ points, color = '#0e7a6b', width = 560, height = 250
 }
 
 // 100% stacked bars: one bar per year, each band a share of the whole.
+// The legend sits above the chart (it used to float between the bars and
+// the year axis). Segment labels print inside any band tall enough for
+// 11px type (13px); every band in the data clears that, so all 15 show.
 export function stackedBars({ bands, years, width = 560, height = 250 }) {
-  const padL = 8, padR = 8, padT = 30, padB = 46;
+  const padL = 8, padR = 8, padT = 34, padB = 30;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const slot = plotW / years.length;
   const barW = Math.min(72, slot * 0.58);
-  const barH = plotH - 30;
+  const barH = plotH;
   const bars = years.map((year, i) => {
     const x = padL + slot * i + (slot - barW) / 2;
     let yOff = padT;
@@ -122,7 +125,7 @@ export function stackedBars({ bands, years, width = 560, height = 250 }) {
       const v = band.values[i];
       const h = (v / 100) * barH;
       const rect = `<rect x="${x.toFixed(1)}" y="${yOff.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${band.color}"/>`;
-      const label = h > 18
+      const label = h > 13
         ? `<text x="${(x + barW / 2).toFixed(1)}" y="${(yOff + h / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${v.toFixed(1)}%</text>`
         : '';
       yOff += h;
@@ -131,11 +134,11 @@ export function stackedBars({ bands, years, width = 560, height = 250 }) {
     return segs + `<text x="${(x + barW / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${year}</text>`;
   }).join('');
   const legend = bands.map((band, i) =>
-    `<rect x="${(padL + i * 150).toFixed(1)}" y="${(padT + barH + 14).toFixed(1)}" width="12" height="12" rx="2" fill="${band.color}"/>` +
-    `<text x="${(padL + i * 150 + 17).toFixed(1)}" y="${(padT + barH + 24).toFixed(1)}" font-size="11" fill="#374151">${esc(band.name)}</text>`
+    `<rect x="${(padL + i * 150).toFixed(1)}" y="8" width="12" height="12" rx="2" fill="${band.color}"/>` +
+    `<text x="${(padL + i * 150 + 17).toFixed(1)}" y="18" font-size="11" fill="#374151">${esc(band.name)}</text>`
   ).join('');
   return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Population by age group, stacked bars" xmlns="${SVG_NS}">` +
-    bars + legend + `</svg>`;
+    legend + bars + `</svg>`;
 }
 
 // Horizontal bars, one row per item, value at the end of the bar.
@@ -143,7 +146,10 @@ export function stackedBars({ bands, years, width = 560, height = 250 }) {
 // charts on one page are comparable (31.7% must look shorter than 37.3%);
 // a row's `amount` (US$bn) is printed beside its share.
 export function hbarChart({ rows, unit = '%', width = 640, rowH = 34, fmt = null, color = '#0e7a6b', maxScale = null }) {
-  const padL = 182, padR = 140, padT = 8;
+  // Size the label column from the longest row name (12px type, 7.2px/char
+  // covers the widest system sans) so "ICT and audiovisual products" is
+  // never clipped on non-macOS fonts.
+  const padL = Math.max(120, Math.ceil(Math.max(...rows.map((r) => r.name.length)) * 7.2) + 12), padR = 140, padT = 8;
   const height = padT + rows.length * rowH + 6;
   const max = maxScale !== null ? maxScale : Math.max(...rows.map((r) => r.value));
   const plotW = width - padL - padR;

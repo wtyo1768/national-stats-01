@@ -134,6 +134,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   gap: 14px;
   margin-bottom: 10px;
 }
+/* Grid items default to min-width:auto, so a card holding a wide table
+   (nowrap headers) would force the whole row past the viewport on a
+   phone instead of letting its .table-scroll scroll. Allow shrinking. */
+.chart-row > * { min-width: 0; }
 .chart-card { display: flex; flex-direction: column; }
 .chart { margin-top: 4px; }
 .chart svg { display: block; width: 100%; height: auto; }
