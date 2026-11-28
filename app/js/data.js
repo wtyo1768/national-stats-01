@@ -15,12 +15,12 @@ export const META = {
 
 // Headline indicators for the Overview dashboard.
 export const KPIS = [
-  { id: 'population', label: 'Population', value: '23.36m', unit: 'people', source: 'Ministry of the Interior', year: 'Apr 2025' },
-  { id: 'gdp', label: 'Nominal GDP', value: 'US$801.5bn', unit: '', source: 'DGBAS / IMF', year: '2024' },
-  { id: 'gdp_pc', label: 'GDP per capita', value: 'US$34,238', unit: '', source: 'IMF World Economic Outlook', year: '2024' },
-  { id: 'cpi', label: 'Consumer prices', value: '+1.7%', unit: 'year on year', source: 'DGBAS', year: '2025' },
+  { id: 'population', label: 'Population', value: '23.30m', unit: 'people', source: 'Ministry of the Interior', year: 'Dec 2025' },
+  { id: 'gdp', label: 'Nominal GDP', value: 'US$920.6bn', unit: 'IMF estimate', source: 'IMF', year: '2025' },
+  { id: 'gdp_pc', label: 'GDP per capita', value: 'US$39,512', unit: 'IMF estimate', source: 'IMF World Economic Outlook', year: '2025' },
+  { id: 'cpi', label: 'Consumer prices', value: '+1.66%', unit: 'year on year', source: 'DGBAS', year: '2025' },
   { id: 'unemployment', label: 'Unemployment rate', value: '3.35%', unit: 'annual average', source: 'DGBAS', year: '2025' },
-  { id: 'exports', label: 'Exports of goods', value: 'US$475.0bn', unit: 'record high', source: 'Ministry of Finance', year: '2024' },
+  { id: 'exports', label: 'Exports of goods', value: 'US$640.8bn', unit: 'record high', source: 'Ministry of Finance', year: '2025' },
 ];
 
 // Annual series. `points` are [year, value] pairs in chronological order.
@@ -29,29 +29,29 @@ export const SERIES = {
     label: 'Real GDP growth',
     unit: '% per year',
     source: 'DGBAS, Table 1-1 (National Accounts)',
-    year: '2019–2024',
-    points: [[2019, 3.06], [2020, 3.42], [2021, 6.72], [2022, 2.68], [2023, 1.08], [2024, 5.27]],
+    year: '2019–2025',
+    points: [[2019, 3.06], [2020, 3.42], [2021, 6.72], [2022, 2.68], [2023, 1.08], [2024, 5.29], [2025, 8.94]],
   },
   gdpNominal: {
     label: 'Nominal GDP',
     unit: 'US$ billion',
     source: 'IMF World Economic Outlook',
-    year: '2019–2024',
-    points: [[2019, 613.5], [2020, 676.9], [2021, 777.1], [2022, 765.5], [2023, 757.3], [2024, 801.5]],
+    year: '2019–2025',
+    points: [[2019, 613.5], [2020, 676.9], [2021, 777.1], [2022, 765.5], [2023, 757.3], [2024, 801.5], [2025, 920.6]],
   },
   gdpPerCapita: {
     label: 'GDP per capita',
     unit: 'US$',
     source: 'IMF World Economic Outlook',
-    year: '2019–2024',
-    points: [[2019, 25993], [2020, 28728], [2021, 33239], [2022, 32909], [2023, 32339], [2024, 34238]],
+    year: '2019–2025',
+    points: [[2019, 25993], [2020, 28728], [2021, 33239], [2022, 32909], [2023, 32339], [2024, 34252], [2025, 39512]],
   },
   cpi: {
     label: 'Consumer price inflation',
     unit: '% per year (annual average)',
     source: 'DGBAS / IMF',
     year: '2020–2025',
-    points: [[2020, -0.2], [2021, 2.0], [2022, 2.9], [2023, 2.5], [2024, 2.2], [2025, 1.7]],
+    points: [[2020, -0.23], [2021, 1.97], [2022, 2.95], [2023, 2.49], [2024, 2.18], [2025, 1.66]],
   },
   unemployment: {
     label: 'Unemployment rate',
@@ -97,19 +97,21 @@ export const EXPORT_DESTINATIONS = {
 };
 
 // Exports of goods in 2024, by product group (Ministry of Finance).
+// `amount` is the US$ value implied by the share of the US$475.0bn total.
 export const EXPORT_PRODUCTS = {
   label: 'Exports by product group',
   unit: '% of total exports, 2024',
   source: 'Ministry of Finance',
   year: '2024',
+  total: 475.0,
   rows: [
-    { name: 'Electronic components', value: 37.3 },
-    { name: 'ICT and audiovisual products', value: 27.9 },
-    { name: 'Basic metals', value: 6.0 },
-    { name: 'Machinery', value: 5.2 },
-    { name: 'Plastics and rubber', value: 4.7 },
-    { name: 'Chemicals', value: 3.4 },
-    { name: 'All other goods', value: 15.5 },
+    { name: 'Electronic components', value: 37.3, amount: 177.2 },
+    { name: 'ICT and audiovisual products', value: 27.9, amount: 132.5 },
+    { name: 'Basic metals', value: 6.0, amount: 28.5 },
+    { name: 'Machinery', value: 5.2, amount: 24.7 },
+    { name: 'Plastics and rubber', value: 4.7, amount: 22.3 },
+    { name: 'Chemicals', value: 3.4, amount: 16.2 },
+    { name: 'All other goods', value: 15.5, amount: 73.6 },
   ],
 };
 
@@ -120,6 +122,8 @@ export const LABOUR_TABLE = {
   source: 'DGBAS',
   year: '2019–2025',
   columns: ['Year', 'Labour force (m)', 'Participation rate (%)', 'Employed (m)', 'Unemployed (thousands)', 'Unemployment rate (%)'],
+  // Decimals each numeric column is shown with, so 12.00 does not print as "12".
+  decimals: [0, 3, 2, 3, 0, 2],
   rows: [
     [2019, 11.95, 59.17, 11.50, 446, 3.73],
     [2020, 11.96, 59.14, 11.50, 460, 3.85],
@@ -169,17 +173,17 @@ export const EARNINGS = [
 
 // Latest highlights for the Overview page.
 export const HIGHLIGHTS = [
-  { text: 'Real GDP grew 5.27% in 2024 — and 8.7% in 2025 on the preliminary estimate.', source: 'DGBAS', year: '2024–2025' },
+  { text: 'Real GDP grew 5.29% in 2024 — and 8.94% in 2025.', source: 'DGBAS', year: '2024–2025' },
   { text: 'Super-aged at end-2025: 20.1% of residents are 65 or over.', source: 'Ministry of the Interior', year: 'Dec 2025' },
-  { text: 'Exports hit a record US$475bn in 2024; the US is now the No. 2 market.', source: 'Ministry of Finance', year: '2024' },
+  { text: 'Exports hit a record US$640.8bn in 2025, up 34.9%; the US overtook China as the No. 1 market.', source: 'Ministry of Finance', year: '2025' },
 ];
 
 // The full source list for the Sources page.
 export const SOURCES = [
   { publisher: 'Directorate-General of Budget, Accounting and Statistics (DGBAS)', covers: 'Real GDP growth and nominal GDP (Table 1-1, National Accounts), consumer prices, unemployment and labour force, earnings', year: '2019–2025' },
   { publisher: 'Ministry of the Interior, Department of Household Registration', covers: 'Total population, age structure, the six municipalities, land area and density', year: '2024–2026' },
-  { publisher: 'Ministry of Finance, Customs Administration', covers: 'Exports and imports of goods, destinations and product groups', year: '2024' },
-  { publisher: 'International Monetary Fund, World Economic Outlook', covers: 'Nominal GDP in US dollars, GDP per capita and PPP figures', year: '2024' },
+  { publisher: 'Ministry of Finance, Customs Administration', covers: 'Exports and imports of goods, destinations and product groups', year: '2024–2025' },
+  { publisher: 'International Monetary Fund, World Economic Outlook', covers: 'Nominal GDP in US dollars, GDP per capita and PPP figures', year: '2024–2025' },
   { publisher: 'National Development Council', covers: 'Total fertility rate', year: '2023' },
   { publisher: 'Ministry of Labour', covers: 'Youth unemployment, ages 15–29 and 20–24', year: '2024' },
   { publisher: 'CIA World Factbook', covers: 'Age structure estimates, median age, life expectancy', year: '2024–2025' },

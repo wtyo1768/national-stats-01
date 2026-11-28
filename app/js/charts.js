@@ -61,7 +61,7 @@ export function barChart({ points, color = '#0e7a6b', width = 560, height = 250,
     const top = Math.min(y(v), zeroY);
     const h = Math.max(1, Math.abs(y(v) - zeroY));
     return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}"/>` +
-      `<text x="${(x + barW / 2).toFixed(1)}" y="${(top - 6).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#1c2420">${esc(fmt(v))}</text>` +
+      `<text x="${(x + barW / 2).toFixed(1)}" y="${(top - 6).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#1c2420" style="paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round">${esc(fmt(v))}</text>` +
       `<text x="${(x + barW / 2).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${year}</text>`;
   }).join('');
   return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${esc(yLabel)} bar chart" xmlns="${SVG_NS}">` +
@@ -71,13 +71,18 @@ export function barChart({ points, color = '#0e7a6b', width = 560, height = 250,
 }
 
 // Line chart with dots and a value label above every point.
-export function lineChart({ points, color = '#0e7a6b', width = 560, height = 250, fmt = (v) => `${v}%`, yLabel = '', ymin = null }) {
-  const padL = 44, padR = 16, padT = 26, padB = 26;
+// The first label is left-anchored and the last right-anchored so neither
+// collides with the Y axis or the right edge; every value label carries a
+// white halo (paint-order stroke) so the line never shows through the text.
+// Pass ymin+ymax together for a fixed range (no auto padding).
+export function lineChart({ points, color = '#0e7a6b', width = 560, height = 250, fmt = (v) => `${v}%`, yLabel = '', ymin = null, ymax = null, padL = 44 }) {
+  const padR = 16, padT = 26, padB = 26;
   const values = points.map((p) => p[1]);
   let min = ymin !== null ? ymin : Math.min(...values);
-  let max = Math.max(...values);
+  let max = ymax !== null ? ymax : Math.max(...values);
   if (min === max) { min -= 1; max += 1; }
-  const pad = (max - min) * 0.15;
+  const fixed = ymin !== null && ymax !== null;
+  const pad = fixed ? 0 : (max - min) * 0.15;
   const { ticks, lo, hi } = axisTicks(min - pad, max + pad);
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -85,11 +90,16 @@ export function lineChart({ points, color = '#0e7a6b', width = 560, height = 250
   const y = (v) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
   const line = points.map(([_, v], i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const area = `${line} L${x(points.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)} L${x(0).toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
-  const dots = points.map(([year, v], i) =>
-    `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#fff" stroke="${color}" stroke-width="2.5"/>` +
-    `<text x="${x(i).toFixed(1)}" y="${(y(v) - 10).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#1c2420">${esc(fmt(v))}</text>` +
-    `<text x="${x(i).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${year}</text>`
-  ).join('');
+  const halo = ' style="paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round"';
+  const dots = points.map(([year, v], i) => {
+    const isFirst = i === 0;
+    const isLast = i === points.length - 1;
+    const anchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
+    const lx = isFirst ? x(i) + 8 : isLast ? x(i) - 8 : x(i);
+    return `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#fff" stroke="${color}" stroke-width="2.5"/>` +
+    `<text x="${lx.toFixed(1)}" y="${(y(v) - 10).toFixed(1)}" text-anchor="${anchor}" font-size="12" font-weight="700" fill="#1c2420"${halo}>${esc(fmt(v))}</text>` +
+    `<text x="${x(i).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="#6b7280">${year}</text>`;
+  }).join('');
   return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${esc(yLabel)} line chart" xmlns="${SVG_NS}">` +
     gridlines(ticks, lo, hi, width, height, padL, padT, padB, fmt) +
     `<path d="${area}" fill="${color}" opacity="0.08"/>` +
@@ -129,18 +139,24 @@ export function stackedBars({ bands, years, width = 560, height = 250 }) {
 }
 
 // Horizontal bars, one row per item, value at the end of the bar.
-export function hbarChart({ rows, unit = '%', width = 560, rowH = 34, fmt = null, color = '#0e7a6b' }) {
-  const padL = 182, padR = 64, padT = 8;
+// `maxScale` fixes the denominator for every chart that shares it, so two
+// charts on one page are comparable (31.7% must look shorter than 37.3%);
+// a row's `amount` (US$bn) is printed beside its share.
+export function hbarChart({ rows, unit = '%', width = 640, rowH = 34, fmt = null, color = '#0e7a6b', maxScale = null }) {
+  const padL = 182, padR = 140, padT = 8;
   const height = padT + rows.length * rowH + 6;
-  const max = Math.max(...rows.map((r) => r.value));
+  const max = maxScale !== null ? maxScale : Math.max(...rows.map((r) => r.value));
   const plotW = width - padL - padR;
   const format = fmt ?? ((v) => `${v.toFixed(1)}${unit}`);
   const bars = rows.map((row, i) => {
     const y = padT + i * rowH;
     const w = Math.max(2, (row.value / max) * plotW);
+    const valueText = row.amount !== undefined && row.amount !== null
+      ? `${format(row.value)} · $${row.amount.toFixed(1)}bn`
+      : format(row.value);
     return `<text x="${padL - 8}" y="${(y + rowH / 2 + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#1c2420">${esc(row.name)}</text>` +
       `<rect x="${padL}" y="${(y + 6).toFixed(1)}" width="${w.toFixed(1)}" height="${(rowH - 12).toFixed(1)}" rx="3" fill="${row.color ?? color}"/>` +
-      `<text x="${(padL + w + 6).toFixed(1)}" y="${(y + rowH / 2 + 4).toFixed(1)}" font-size="12" font-weight="700" fill="#1c2420">${esc(format(row.value))}</text>`;
+      `<text x="${(padL + w + 6).toFixed(1)}" y="${(y + rowH / 2 + 4).toFixed(1)}" font-size="12" font-weight="700" fill="#1c2420">${esc(valueText)}</text>`;
   }).join('');
   return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Horizontal bar chart" xmlns="${SVG_NS}">${bars}</svg>`;
 }

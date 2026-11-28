@@ -164,7 +164,21 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* ---- Controls ---- */
 .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 10px; }
 .controls label { font-size: 13px; font-weight: 700; margin-right: 2px; }
-.controls-sep { width: 14px; }
+.controls-sep { width: 1px; height: 24px; background: #d8d2c2; margin: 0 8px; }
+.controls-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.controls-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn {
+  border: 1px solid #c9c2b2;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--teal); color: var(--teal); }
 .pill {
   border: 1px solid #c9c2b2;
   background: #fff;
@@ -188,14 +202,18 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .controls input[type="search"] { min-width: 220px; }
 
 /* ---- Tables ---- */
+#table-wrap { overflow-x: auto; }
+.table-scroll { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .data-table th, .data-table td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+.data-table td.num, .data-table th.num { text-align: right; }
 .data-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); white-space: nowrap; }
 .data-table tbody tr:nth-child(even) { background: #faf8f2; }
 .data-table.compact th, .data-table.compact td { padding: 5px 8px; font-size: 13px; }
 .sortable th { cursor: pointer; user-select: none; }
 .sortable th:hover { color: var(--teal); }
 .sort-arrow { color: var(--teal); font-size: 11px; }
+.sort-arrow.idle { color: #b8b0a0; }
 
 /* ---- Earnings list ---- */
 .earn-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
@@ -251,7 +269,4 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   .controls input[type="search"] { min-width: 0; flex: 1; }
   .data-table { font-size: 13px; }
   .data-table th, .data-table td { padding: 6px 6px; }
-}
-@media (max-width: 420px) {
-  .kpi-grid, .kpi-grid.four { grid-template-columns: 1fr; }
 }
