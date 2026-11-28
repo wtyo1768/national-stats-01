@@ -19,6 +19,11 @@
 
 * { box-sizing: border-box; }
 
+a, button { touch-action: manipulation; }
+
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--teal-dark); color: #fff; padding: 8px 14px; z-index: 20; }
+.skip-link:focus { left: 8px; top: 8px; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {
@@ -81,6 +86,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   font-size: 27px;
   line-height: 1.15;
   margin: 0 0 3px;
+  text-wrap: balance;
 }
 .intro p { margin: 0; color: var(--muted); max-width: 780px; }
 
@@ -91,7 +97,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   padding: 14px 18px 12px;
   box-shadow: 0 1px 2px rgba(28, 36, 32, 0.05);
 }
-.card h2 { font-family: Georgia, "Times New Roman", serif; font-size: 19px; margin: 0 0 2px; }
+.card h2 { font-family: Georgia, "Times New Roman", serif; font-size: 19px; margin: 0 0 2px; text-wrap: balance; }
 .card-sub { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 .card p { margin: 0 0 10px; }
 .card p:last-child { margin-bottom: 0; }
@@ -131,9 +137,9 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .chart-card { display: flex; flex-direction: column; }
 .chart { margin-top: 4px; }
 .chart svg { display: block; width: 100%; height: auto; }
-/* The economy page's main chart is full-width, so cap it: otherwise the
-   SVG scales to the whole card and the exports charts fall off the shot. */
-#econ-chart { max-width: 720px; }
+/* The economy page's main chart is full-width, so cap it just under the
+   card width: otherwise the exports charts fall off the shot. */
+#econ-chart { max-width: 980px; }
 
 /* ---- Highlights strip (overview) ---- */
 .highlights-strip { margin-top: 2px; }
@@ -182,7 +188,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .controls input[type="search"] { min-width: 220px; }
 
 /* ---- Tables ---- */
-.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .data-table th, .data-table td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); }
 .data-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); white-space: nowrap; }
 .data-table tbody tr:nth-child(even) { background: #faf8f2; }

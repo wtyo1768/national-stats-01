@@ -19,7 +19,7 @@ export const KPIS = [
   { id: 'gdp', label: 'Nominal GDP', value: 'US$801.5bn', unit: '', source: 'DGBAS / IMF', year: '2024' },
   { id: 'gdp_pc', label: 'GDP per capita', value: 'US$34,238', unit: '', source: 'IMF World Economic Outlook', year: '2024' },
   { id: 'cpi', label: 'Consumer prices', value: '+1.7%', unit: 'year on year', source: 'DGBAS', year: '2025' },
-  { id: 'unemployment', label: 'Unemployment rate', value: '3.33%', unit: 'annual average', source: 'DGBAS', year: '2025' },
+  { id: 'unemployment', label: 'Unemployment rate', value: '3.35%', unit: 'annual average', source: 'DGBAS', year: '2025' },
   { id: 'exports', label: 'Exports of goods', value: 'US$475.0bn', unit: 'record high', source: 'Ministry of Finance', year: '2024' },
 ];
 
@@ -58,7 +58,7 @@ export const SERIES = {
     unit: '% of labour force (annual average)',
     source: 'DGBAS',
     year: '2019–2025',
-    points: [[2019, 3.73], [2020, 3.85], [2021, 3.95], [2022, 3.67], [2023, 3.48], [2024, 3.38], [2025, 3.33]],
+    points: [[2019, 3.73], [2020, 3.85], [2021, 3.95], [2022, 3.67], [2023, 3.48], [2024, 3.38], [2025, 3.35]],
   },
 };
 
@@ -127,7 +127,7 @@ export const LABOUR_TABLE = {
     [2022, 11.85, 59.18, 11.42, 434, 3.67],
     [2023, 11.94, 59.22, 11.53, 415, 3.48],
     [2024, 12.00, 59.28, 11.60, 406, 3.38],
-    [2025, 12.01, 59.32, 11.61, 400, 3.33],
+    [2025, 12.028, 59.43, 11.626, 403, 3.35],
   ],
 };
 

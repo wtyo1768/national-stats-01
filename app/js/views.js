@@ -109,7 +109,7 @@ function econChart(metric, range) {
   const cfg = ECON_METRICS[metric];
   const all = cfg.series.points;
   const points = range === 'all' ? all : range === 'early' ? all.slice(0, 3) : all.slice(3);
-  return barChart({ points, color: cfg.color, height: 200, fmt: cfg.fmt, yLabel: cfg.series.label });
+  return barChart({ points, color: cfg.color, width: 920, height: 210, fmt: cfg.fmt, yLabel: cfg.series.label });
 }
 
 export function viewEconomy() {
@@ -157,7 +157,7 @@ export function viewLabour() {
   return `
   <section class="intro">
     <h1>Labour</h1>
-    <p>A labour force of 12.0 million and unemployment at 3.33% — near a 25-year low — but young workers face a much tougher market.</p>
+    <p>A labour force of 12.0 million and unemployment at 3.35% — near a 25-year low — but young workers face a much tougher market.</p>
   </section>
   <section class="chart-row">
     ${chartCard('Unemployment rate', 'Annual average, % of the labour force', lineChart({ points: SERIES.unemployment.points, color: '#0e7a6b', fmt: (v) => `${v.toFixed(2)}%`, yLabel: 'Unemployment rate', ymin: 3 }), SERIES.unemployment.source, SERIES.unemployment.year)}
@@ -216,7 +216,7 @@ const TABLE_DATASETS = {
       [2022, 2.68, 765.5, 2.9, 3.67],
       [2023, 1.08, 757.3, 2.5, 3.48],
       [2024, 5.27, 801.5, 2.2, 3.38],
-      [2025, 8.68, 920.6, 1.7, 3.33],
+      [2025, 8.68, 920.6, 1.7, 3.35],
     ],
     note: '2025 GDP growth is the DGBAS preliminary estimate; nominal GDP 2025 is the IMF estimate.',
   },
@@ -262,14 +262,20 @@ export function viewTables() {
   <section class="card">
     <div class="controls table-controls">
       <label for="dataset">Table</label>
-      <select id="dataset">${options}</select>
+      <select id="dataset" name="dataset">${options}</select>
       <label for="table-search">Search</label>
-      <input id="table-search" type="search" placeholder="Type to filter rows…" autocomplete="off">
+      <input id="table-search" name="table-search" type="search" placeholder="Type to filter rows…" autocomplete="off">
     </div>
     <div id="table-wrap"></div>
     <p class="src" id="table-src"></p>
     <p id="table-note" class="card-sub"></p>
-    <p id="table-count" class="card-sub"></p>
+    <p id="table-count" class="card-sub" aria-live="polite"></p>
+  </section>
+  <section class="kpi-grid four" aria-label="At a glance">
+    <article class="kpi"><p class="kpi-label">Labour force</p><p class="kpi-value">12.03m</p><p class="kpi-unit">people, annual average</p><p class="src">DGBAS, 2025</p></article>
+    <article class="kpi"><p class="kpi-label">Aged 65 and over</p><p class="kpi-value">20.1%</p><p class="kpi-unit">of the population</p><p class="src">Ministry of the Interior, Dec 2025</p></article>
+    <article class="kpi"><p class="kpi-label">Exports of goods</p><p class="kpi-value">US$475.0bn</p><p class="kpi-unit">record high</p><p class="src">Ministry of Finance, 2024</p></article>
+    <article class="kpi"><p class="kpi-label">Six municipalities</p><p class="kpi-value">69.9%</p><p class="kpi-unit">of the population</p><p class="src">Ministry of the Interior, Jan 2026</p></article>
   </section>`;
 }
 
@@ -325,7 +331,7 @@ function sortValue(cell) {
 function renderDataset(key) {
   const d = TABLE_DATASETS[key];
   const wrap = document.getElementById('table-wrap');
-  const head = d.columns.map((c, i) => `<th data-col="${i}" data-dir="-1">${esc(c)} <span class="sort-arrow"></span></th>`).join('');
+  const head = d.columns.map((c, i) => `<th data-col="${i}" data-dir="-1" tabindex="0" aria-sort="none" aria-label="Sort by ${esc(c)}">${esc(c)} <span class="sort-arrow"></span></th>`).join('');
   const body = d.rows.map((r) =>
     `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`
   ).join('');
@@ -343,7 +349,7 @@ function updateTableCount() {
   if (!wrap || !count) return;
   const total = wrap.querySelectorAll('tbody tr').length;
   const shown = [...wrap.querySelectorAll('tbody tr')].filter((r) => r.style.display !== 'none').length;
-  count.textContent = `Showing ${shown} of ${total} rows.`;
+  count.textContent = shown === 0 ? 'No rows match your search.' : `Showing ${shown} of ${total} rows.`;
 }
 
 function filterTable(query) {
@@ -396,14 +402,20 @@ export function bindView(route) {
       renderDataset(select.value);
     });
     search.addEventListener('input', () => filterTable(search.value));
+    document.getElementById('table-wrap').addEventListener('keydown', (event) => {
+      if ((event.key !== 'Enter' && event.key !== ' ') || !event.target.closest('th[data-col]')) return;
+      event.preventDefault();
+      event.target.closest('th[data-col]').click();
+    });
     document.getElementById('table-wrap').addEventListener('click', (event) => {
       const th = event.target.closest('th[data-col]');
       if (!th) return;
       const table = th.closest('table');
       const col = Number(th.dataset.col);
       const dir = Number(th.dataset.dir) * -1;
-      table.querySelectorAll('th').forEach((h) => { h.dataset.dir = '-1'; h.querySelector('.sort-arrow').textContent = ''; });
+      table.querySelectorAll('th').forEach((h) => { h.dataset.dir = '-1'; h.querySelector('.sort-arrow').textContent = ''; h.setAttribute('aria-sort', 'none'); });
       th.dataset.dir = String(dir);
+      th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
       th.querySelector('.sort-arrow').textContent = dir === 1 ? ' ▲' : ' ▼';
       const tbody = table.querySelector('tbody');
       const rows = [...tbody.querySelectorAll('tr')];
